@@ -464,7 +464,7 @@ export class SirupService {
     const query = (params.q || '').trim();
     const satker = (params.satker || '').trim();
 
-    const cacheKey = `sirup:search:konsel-setara:v1:${tahun}:${page}:${limit}:${query}:${satker}`;
+    const cacheKey = `sirup:search:konsel-setara:v2:${tahun}:${page}:${limit}:${query}:${satker}`;
     const cached = await this.redisService.get(cacheKey);
     if (cached) {
       return { source: 'cache', ...cached };

@@ -151,6 +151,10 @@ export class RupSourceService implements OnModuleDestroy {
     `;
   }
 
+  private latestSyncDateFilter(database: string, alias: string): string {
+    return `DATE(${alias}.updated_at) = (SELECT MAX(DATE(rp.updated_at)) FROM \`${database}\`.rup_paket rp WHERE rp.tahun = ? AND rp.status = 'Aktif')`;
+  }
+
   async getSummary(tahun: string) {
     const database = this.databaseName;
     const rows = await this.select<
@@ -161,10 +165,11 @@ export class RupSourceService implements OnModuleDestroy {
         }
       >
     >(
-      `SELECT COUNT(*) AS totalRup, COALESCE(SUM(pagu), 0) AS totalPagu
-       FROM \`${database}\`.rup_paket
-       WHERE tahun = ? AND status = 'Aktif'`,
-      [tahun],
+      `SELECT COUNT(*) AS totalRup, COALESCE(SUM(p.pagu), 0) AS totalPagu
+       FROM \`${database}\`.rup_paket p
+       WHERE p.tahun = ? AND p.status = 'Aktif'
+         AND ${this.latestSyncDateFilter(database, 'p')}`,
+      [tahun, tahun],
     );
 
     return {
@@ -180,8 +185,13 @@ export class RupSourceService implements OnModuleDestroy {
     page: number;
     limit: number;
   }) {
-    const where = ["p.tahun = ?", "p.status = 'Aktif'"];
-    const values: Array<string | number> = [params.tahun];
+    const database = this.databaseName;
+    const where = [
+      'p.tahun = ?',
+      "p.status = 'Aktif'",
+      this.latestSyncDateFilter(database, 'p'),
+    ];
+    const values: Array<string | number> = [params.tahun, params.tahun];
     const query = (params.query || '').trim();
     const satker = (params.satker || '').trim();
 
@@ -201,7 +211,6 @@ export class RupSourceService implements OnModuleDestroy {
     }
 
     const whereSql = `WHERE ${where.join(' AND ')}`;
-    const database = this.databaseName;
     const countRows = await this.select<
       Array<mysql.RowDataPacket & { total: number }>
     >(
