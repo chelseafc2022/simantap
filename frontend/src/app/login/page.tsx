@@ -1087,6 +1087,31 @@ export default function LoginPage() {
           }
         }
 
+        /* 4. Tablets & Mobile (< 1024px): Unlock viewport for natural scrolling */
+        @media (max-width: 1023px) {
+          .login-page {
+            position: relative;
+            inset: auto;
+            height: auto;
+            max-height: none;
+            min-height: 100dvh;
+            width: 100%;
+            overflow-x: hidden;
+            overflow-y: visible;
+          }
+
+          .login-left {
+            height: auto;
+            max-height: none;
+          }
+
+          .login-right {
+            height: auto;
+            max-height: none;
+            overflow-y: visible;
+          }
+        }
+
         /* 4. Tablets (768px to 1023px) */
         @media (min-width: 768px) and (max-width: 1023px) {
           .login-page {

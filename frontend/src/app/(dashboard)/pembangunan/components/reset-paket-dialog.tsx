@@ -148,13 +148,13 @@ export function ResetPaketDialog({
         onOpenChange(val)
       }}
     >
-      <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden border-rose-200">
-        <DialogHeader className="p-5 border-b bg-rose-50/60 text-rose-950">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-rose-100 text-rose-700">
+      <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden border-rose-200 flex flex-col max-h-[90dvh]">
+        <DialogHeader className="p-4 sm:p-5 pr-10 border-b bg-rose-50/60 text-rose-950 text-left shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-lg bg-rose-100 text-rose-700 shrink-0">
               <RotateCcw className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="text-base font-semibold text-rose-900">
                 Kosongkan / Reset Paket ({tahunAnggaran})
               </DialogTitle>
@@ -165,24 +165,24 @@ export function ResetPaketDialog({
           </div>
         </DialogHeader>
 
-        <div className="p-5 space-y-4 text-xs sm:text-sm">
+        <div className="p-4 sm:p-5 space-y-4 text-xs sm:text-sm overflow-y-auto min-w-0">
           {/* Pilihan Cakupan Reset */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <label className="text-xs font-medium text-foreground">
               Pilih Target yang Ingin Dikosongkan:
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
               <button
                 type="button"
                 onClick={() => setResetScope("ALL")}
-                className={`flex flex-col items-start p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                className={`flex flex-col items-start p-2.5 rounded-lg border text-left transition-all cursor-pointer min-w-0 overflow-hidden ${
                   resetScope === "ALL"
                     ? "border-rose-600 bg-rose-50/70 text-rose-950 ring-2 ring-rose-500/30 font-medium"
                     : "border-border hover:bg-muted/40 text-muted-foreground"
                 }`}
               >
                 <div className="flex items-center gap-1.5 font-semibold text-xs text-foreground">
-                  <Globe2 className="h-3.5 w-3.5 text-rose-600" />
+                  <Globe2 className="h-3.5 w-3.5 text-rose-600 shrink-0" />
                   <span>Semua OPD</span>
                 </div>
                 <span className="text-[10.5px] text-muted-foreground mt-0.5 leading-tight">
@@ -193,17 +193,17 @@ export function ResetPaketDialog({
               <button
                 type="button"
                 onClick={handleSelectSingle}
-                className={`flex flex-col items-start p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                className={`flex flex-col items-start p-2.5 rounded-lg border text-left transition-all cursor-pointer min-w-0 overflow-hidden ${
                   resetScope === "SINGLE"
                     ? "border-rose-600 bg-rose-50/70 text-rose-950 ring-2 ring-rose-500/30 font-medium"
                     : "border-border hover:bg-muted/40 text-muted-foreground"
                 }`}
               >
                 <div className="flex items-center gap-1.5 font-semibold text-xs text-foreground">
-                  <Building2 className="h-3.5 w-3.5 text-rose-600" />
+                  <Building2 className="h-3.5 w-3.5 text-rose-600 shrink-0" />
                   <span>Hanya OPD Terpilih</span>
                 </div>
-                <span className="text-[10.5px] text-muted-foreground mt-0.5 leading-tight truncate max-w-full">
+                <span className="text-[10.5px] text-muted-foreground mt-0.5 leading-tight truncate w-full">
                   {targetOpdId && chosenOpdObj
                     ? chosenOpdObj.namaOpd
                     : "Pilih OPD spesifik"}
@@ -214,16 +214,16 @@ export function ResetPaketDialog({
 
           {/* Dropdown Pemilihan OPD jika cakupan SINGLE */}
           {resetScope === "SINGLE" && (
-            <div className="space-y-1.5 p-3 rounded-lg border border-rose-200/80 bg-rose-50/40 animate-in fade-in-50 duration-150">
+            <div className="space-y-1.5 p-3 rounded-lg border border-rose-200/80 bg-rose-50/40 animate-in fade-in-50 duration-150 min-w-0">
               <label className="text-xs font-semibold text-rose-950 flex items-center gap-1.5">
-                <Building2 className="h-3.5 w-3.5 text-rose-600" />
+                <Building2 className="h-3.5 w-3.5 text-rose-600 shrink-0" />
                 Pilih OPD yang Ingin Dikosongkan:
               </label>
               <Select
                 value={targetOpdId}
                 onValueChange={(val: string) => setTargetOpdId(val)}
               >
-                <SelectTrigger className="w-full bg-background text-xs h-9 border-rose-200">
+                <SelectTrigger className="w-full min-w-0 bg-background text-xs h-9 border-rose-200 [&>span]:truncate">
                   <SelectValue placeholder="Pilih salah satu OPD..." />
                 </SelectTrigger>
                 <SelectContent className="max-h-60 text-xs">
@@ -276,7 +276,7 @@ export function ResetPaketDialog({
           </div>
         </div>
 
-        <DialogFooter className="p-4 border-t bg-muted/10 gap-2">
+        <DialogFooter className="p-4 border-t bg-muted/10 gap-2 shrink-0">
           <Button
             type="button"
             variant="outline"
@@ -286,7 +286,7 @@ export function ResetPaketDialog({
               onOpenChange(false)
             }}
             disabled={resetMutation.isPending}
-            className="text-xs"
+            className="text-xs w-full sm:w-auto"
           >
             Batal
           </Button>
@@ -296,7 +296,7 @@ export function ResetPaketDialog({
             variant="destructive"
             onClick={() => resetMutation.mutate()}
             disabled={!canSubmit || resetMutation.isPending}
-            className="gap-1.5 text-xs shadow-xs"
+            className="gap-1.5 text-xs shadow-xs w-full sm:w-auto"
           >
             {resetMutation.isPending ? (
               <>
