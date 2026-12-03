@@ -56,6 +56,20 @@ function formatRupiahFull(val: number) {
   return `Rp ${Number(val || 0).toLocaleString("id-ID")}`
 }
 
+function formatOpdAxisLabel(singkatan?: string, namaOpd?: string): string {
+  const s = singkatan?.trim()
+  if (s) return s
+  const full = (namaOpd || "OPD").trim()
+  if (full.length <= 16) return full
+  const shortened = full
+    .replace(/^Dinas\s+/i, "D. ")
+    .replace(/^Badan\s+/i, "B. ")
+    .replace(/^Kantor\s+/i, "K. ")
+    .replace(/^Sekretariat\s+/i, "Set. ")
+  if (shortened.length <= 16) return shortened
+  return `${shortened.slice(0, 15).trimEnd()}…`
+}
+
 export function DashboardCharts({
   rekapList,
   macroStats,
@@ -64,16 +78,14 @@ export function DashboardCharts({
 }: DashboardChartsProps) {
   const [chartType, setChartType] = useState<"fisik" | "keuangan">("fisik")
 
-  // Data Diagram Batang: Per OPD (Top 10 OPD berdasarkan Kontrak / Paket)
+  // Data Diagram Batang: Top 10 OPD diurutkan dari nilai tertinggi di sebelah kiri
   const opdBarData = useMemo(() => {
     if (!rekapList || rekapList.length === 0) return []
-    // Urutkan berdasarkan total kontrak atau fisik
-    return [...rekapList]
+    const mapped = [...rekapList]
       .filter((item) => !isExcludedOpd(item.opdId) && !isExcludedOpd(item.namaOpd))
-      .sort((a, b) => (Number(b.totalKontrak) || 0) - (Number(a.totalKontrak) || 0))
-      .slice(0, 10)
       .map((item) => ({
-        name: item.singkatan || (item.namaOpd ? item.namaOpd.substring(0, 14) : "OPD"),
+        opdId: item.opdId,
+        rawLabel: formatOpdAxisLabel(item.singkatan, item.namaOpd),
         fullName: item.namaOpd || "-",
         targetFisik: Number((item.avgTargetFisik || 0).toFixed(1)),
         realisasiFisik: Number((item.avgRealisasiFisik || 0).toFixed(1)),
@@ -82,7 +94,33 @@ export function DashboardCharts({
         realisasiKeuangan: Number(item.totalRealisasiKeuangan || 0),
         persenKeuangan: Number((item.persenSerapanKeuangan || 0).toFixed(1)),
       }))
-  }, [rekapList])
+      .sort((a, b) => {
+        if (chartType === "fisik") {
+          return (
+            b.realisasiFisik - a.realisasiFisik ||
+            b.targetFisik - a.targetFisik ||
+            b.paguKontrak - a.paguKontrak
+          )
+        }
+        return (
+          b.realisasiKeuangan - a.realisasiKeuangan ||
+          b.paguKontrak - a.paguKontrak
+        )
+      })
+      .slice(0, 10)
+
+    const labelCounts = new Map<string, number>()
+    for (const row of mapped) {
+      labelCounts.set(row.rawLabel, (labelCounts.get(row.rawLabel) || 0) + 1)
+    }
+    return mapped.map((row) => ({
+      ...row,
+      name:
+        (labelCounts.get(row.rawLabel) || 0) > 1
+          ? formatOpdAxisLabel(undefined, row.fullName)
+          : row.rawLabel,
+    }))
+  }, [rekapList, chartType])
 
   // Data Diagram Pie 1: Proporsi Penyerapan Anggaran (Keuangan Terealisasi vs Sisa)
   const pieKeuanganData = useMemo(() => {
@@ -139,16 +177,18 @@ export function DashboardCharts({
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={opdBarData}
-                  margin={{ top: 12, right: 10, left: -10, bottom: 25 }}
+                  margin={{ top: 14, right: 12, left: -8, bottom: 28 }}
+                  barGap={4}
+                  barCategoryGap="22%"
                 >
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="stroke-muted/40" />
                   <XAxis
                     dataKey="name"
                     tick={{ fontSize: 11 }}
-                    angle={-20}
+                    angle={-22}
                     textAnchor="end"
                     interval={0}
-                    height={40}
+                    height={48}
                   />
                   <YAxis
                     tick={{ fontSize: 11 }}
@@ -205,11 +245,6 @@ export function DashboardCharts({
                         </div>
                       )
                     }}
-                  />
-                  <Legend
-                    verticalAlign="top"
-                    align="right"
-                    wrapperStyle={{ fontSize: 11, paddingBottom: 6 }}
                   />
                   {chartType === "fisik" ? (
                     <>

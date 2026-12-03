@@ -292,6 +292,7 @@ export default function PaketPembangunanPage() {
   }
 
   const handleOpenEdit = (paket: PaketItem) => {
+    if (paket.isIndukGelondongan || (paket.pecahanPakets?.length ?? 0) > 0) return
     setParentPaketTarget(null)
     setSelectedPaket(paket)
     setFormDefaultTab("info")
@@ -721,6 +722,8 @@ export default function PaketPembangunanPage() {
                       <Button
                         variant="outline"
                         size="sm"
+                        disabled={hasPecahan}
+                        title={hasPecahan ? "Paket induk yang memiliki pecahan tidak dapat diubah; kelola melalui masing-masing pecahan" : undefined}
                         className="h-8 text-xs gap-1 text-muted-foreground hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30"
                         onClick={() => handleOpenEdit(paket)}
                       >
@@ -1030,7 +1033,11 @@ export default function PaketPembangunanPage() {
                               {(isSuperRole || hasRole("ADMIN_PPK")) && (
                                 <>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem onSelect={() => handleOpenEdit(paket)}>
+                                  <DropdownMenuItem
+                                    disabled={hasPecahan}
+                                    title={hasPecahan ? "Paket induk yang memiliki pecahan tidak dapat diubah; kelola melalui masing-masing pecahan" : undefined}
+                                    onSelect={() => handleOpenEdit(paket)}
+                                  >
                                     <Edit3 className="text-blue-600" />
                                     Ubah Rincian Paket
                                   </DropdownMenuItem>

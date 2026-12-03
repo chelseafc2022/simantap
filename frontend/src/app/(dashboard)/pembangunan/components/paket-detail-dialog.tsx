@@ -238,9 +238,10 @@ export function PaketDetailDialog({
         ? Number(realisasiItem.realisasiKeuangan)
         : 0
       const deviasiFisik = realisasiFisik - targetFisik
+      const basisKeuangan = kontrakNum > 0 ? kontrakNum : paguNum
       const persenKeuangan =
-        paguNum > 0
-          ? parseFloat(((realisasiKeuangan / paguNum) * 100).toFixed(2))
+        basisKeuangan > 0
+          ? parseFloat(((realisasiKeuangan / basisKeuangan) * 100).toFixed(2))
           : 0
 
       return {

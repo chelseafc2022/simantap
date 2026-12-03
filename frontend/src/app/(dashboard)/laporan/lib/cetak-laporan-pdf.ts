@@ -112,7 +112,7 @@ export function cetakLaporanPdf({
     const dispDeviasi = isInduk && item.agregatPecahan ? item.agregatPecahan.avgDeviasiFisik : (item.deviasiFisik || 0);
     const dispKontrak = isInduk && item.agregatPecahan ? item.agregatPecahan.totalKontrak : (item.nilaiKontrak || 0);
     const dispRealKeu = isInduk && item.agregatPecahan ? item.agregatPecahan.totalRealisasiKeuangan : (item.realisasiKeuangan || 0);
-    const basisInduk = (item.nilaiPagu || 0) > 0 ? (item.nilaiPagu || 0) : dispKontrak;
+    const basisInduk = dispKontrak > 0 ? dispKontrak : (item.nilaiPagu || 0);
     const dispPersenKeu = isInduk && basisInduk > 0 ? Number(((dispRealKeu / basisInduk) * 100).toFixed(2)) : (item.persenKeuangan || 0);
     const deviasi = `${dispDeviasi >= 0 ? '+' : ''}${dispDeviasi.toFixed(1)}%`;
     const keterangan = isInduk

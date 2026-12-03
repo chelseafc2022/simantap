@@ -710,7 +710,7 @@ export function RealisasiContent({ polaMonitoring }: { polaMonitoring: "FISIK_KE
               const dispDeviasi = isInduk && item.agregatPecahan ? item.agregatPecahan.avgDeviasiFisik : item.deviasiFisik
               const dispKontrak = isInduk && item.agregatPecahan ? item.agregatPecahan.totalKontrak : item.nilaiKontrak
               const dispRealKeu = isInduk && item.agregatPecahan ? item.agregatPecahan.totalRealisasiKeuangan : item.realisasiKeuangan
-              const basisInduk = item.nilaiPagu > 0 ? item.nilaiPagu : dispKontrak
+              const basisInduk = dispKontrak > 0 ? dispKontrak : item.nilaiPagu
               const dispPersenKeu = isInduk && basisInduk > 0 ? parseFloat(((dispRealKeu / basisInduk) * 100).toFixed(2)) : item.persenKeuangan
               const hasMonev = Boolean(item.hasMonev || (item.totalMonev && item.totalMonev > 0))
               return (
@@ -975,7 +975,7 @@ export function RealisasiContent({ polaMonitoring }: { polaMonitoring: "FISIK_KE
                   const dispDeviasi = isInduk && item.agregatPecahan ? item.agregatPecahan.avgDeviasiFisik : item.deviasiFisik
                   const dispKontrak = isInduk && item.agregatPecahan ? item.agregatPecahan.totalKontrak : item.nilaiKontrak
                   const dispRealKeu = isInduk && item.agregatPecahan ? item.agregatPecahan.totalRealisasiKeuangan : item.realisasiKeuangan
-                  const basisInduk = item.nilaiPagu > 0 ? item.nilaiPagu : dispKontrak
+                  const basisInduk = dispKontrak > 0 ? dispKontrak : item.nilaiPagu
                   const dispPersenKeu = isInduk && basisInduk > 0 ? parseFloat(((dispRealKeu / basisInduk) * 100).toFixed(2)) : item.persenKeuangan
                   const hasMonev = Boolean(item.hasMonev || (item.totalMonev && item.totalMonev > 0))
 
@@ -1075,8 +1075,6 @@ export function RealisasiContent({ polaMonitoring }: { polaMonitoring: "FISIK_KE
                           )}
                           <div className="min-w-0 text-right space-y-1">
                             <div className="flex items-center justify-end gap-1.5 text-xs truncate">
-                              <span className="text-muted-foreground text-[11px]">Tgt: {item.polaMonitoring === "KEUANGAN" ? "—" : `${dispTarget}%`}</span>
-                              <span className="text-muted-foreground">•</span>
                               <span className="font-bold text-foreground">
                                 Real: {item.polaMonitoring === "KEUANGAN" ? "—" : dispRealFisik > 0 ? `${dispRealFisik}%` : "-"}
                               </span>

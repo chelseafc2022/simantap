@@ -109,7 +109,7 @@ export function cetakLaporanRealisasiPDF({
     const displayRealFisik = isInduk && item.agregatPecahan ? item.agregatPecahan.avgRealisasiFisik : item.realisasiFisik
     const displayDeviasi = isInduk && item.agregatPecahan ? item.agregatPecahan.avgDeviasiFisik : item.deviasiFisik
     const displayRealKeu = isInduk && item.agregatPecahan ? item.agregatPecahan.totalRealisasiKeuangan : item.realisasiKeuangan
-    const basisInduk = item.nilaiPagu > 0 ? item.nilaiPagu : displayKontrak
+    const basisInduk = displayKontrak > 0 ? displayKontrak : item.nilaiPagu
     const displayPersenKeu = isInduk && basisInduk > 0 ? Number(((displayRealKeu / basisInduk) * 100).toFixed(2)) : item.persenKeuangan
     const isDeviasiPositif = displayDeviasi >= 0
     const deviasiColor = isDeviasiPositif ? "#166534" : "#991b1b"

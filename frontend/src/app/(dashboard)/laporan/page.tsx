@@ -919,7 +919,7 @@ export default function LaporanDanEvaluasiPage() {
                   const dispDeviasi = isInduk ? item.agregatPecahan.avgDeviasiFisik : item.deviasiFisik
                   const dispKontrak = isInduk ? item.agregatPecahan.totalKontrak : item.nilaiKontrak
                   const dispRealKeu = isInduk ? item.agregatPecahan.totalRealisasiKeuangan : item.realisasiKeuangan
-                  const basisInduk = item.nilaiPagu > 0 ? item.nilaiPagu : dispKontrak
+                  const basisInduk = dispKontrak > 0 ? dispKontrak : item.nilaiPagu
                   const dispPersenKeu = isInduk && basisInduk > 0 ? parseFloat(((dispRealKeu / basisInduk) * 100).toFixed(2)) : item.persenKeuangan
                   const isDeviasiPositif = dispDeviasi >= 0
                   const isKritis = !isInduk && item.status === "KRITIS"
@@ -1139,7 +1139,7 @@ export default function LaporanDanEvaluasiPage() {
                           const dispDeviasi = isInduk ? item.agregatPecahan.avgDeviasiFisik : item.deviasiFisik
                           const dispKontrak = isInduk ? item.agregatPecahan.totalKontrak : item.nilaiKontrak
                           const dispRealKeu = isInduk ? item.agregatPecahan.totalRealisasiKeuangan : item.realisasiKeuangan
-                          const basisInduk = item.nilaiPagu > 0 ? item.nilaiPagu : dispKontrak
+                          const basisInduk = dispKontrak > 0 ? dispKontrak : item.nilaiPagu
                           const dispPersenKeu = isInduk && basisInduk > 0 ? parseFloat(((dispRealKeu / basisInduk) * 100).toFixed(2)) : item.persenKeuangan
                           const isDeviasiPositif = dispDeviasi >= 0
                           const isKritis = !isInduk && item.status === "KRITIS"
