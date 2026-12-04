@@ -823,7 +823,7 @@ export class EgovService implements OnModuleInit, OnModuleDestroy {
     const upper = nama.toUpperCase();
     if (upper.includes('SEKRETARIAT DAERAH')) return 'SETDA';
     if (upper.includes('SEKRETARIAT DPRD')) return 'SETWAN';
-    if (upper.includes('INSPEKTORAT')) return 'ITDA';
+    if (upper.includes('INSPEKTORAT')) return 'Inspektorat';
     if (upper.includes('BADAN PENGELOLAAN KEUANGAN') || upper.includes('BADAN KEUANGAN'))
       return 'BKAD';
     if (upper.includes('PERENCANAAN PEMBANGUNAN')) return 'BAPPEDA';

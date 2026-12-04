@@ -810,6 +810,16 @@ export class PembangunanService {
 
     this.checkOpdAccess(user, existing.opdId, existing.subUnitId);
 
+    const pecahanCount =
+      (await this.prisma.paketPembangunan.count?.({
+        where: { parentId: id },
+      })) ?? 0;
+    if (existing.isIndukGelondongan || pecahanCount > 0) {
+      throw new BadRequestException(
+        'Paket induk gelondongan yang sudah memiliki pecahan tidak dapat diubah rinciannya. Kelola kontrak dan target melalui masing-masing paket pecahan.',
+      );
+    }
+
     const userRoles = this.getUserRoles(user);
     const isSuperRole = userRoles.some((role) =>
       [
@@ -1131,6 +1141,16 @@ export class PembangunanService {
     }
 
     this.checkOpdAccess(user, existing.opdId, existing.subUnitId);
+
+    const pecahanCount =
+      (await this.prisma.paketPembangunan.count?.({
+        where: { parentId: id },
+      })) ?? 0;
+    if (existing.isIndukGelondongan || pecahanCount > 0) {
+      throw new BadRequestException(
+        'Paket induk gelondongan yang sudah memiliki pecahan tidak dapat diubah rinciannya. Kelola kontrak dan target melalui masing-masing paket pecahan.',
+      );
+    }
     if (existing.polaMonitoring === 'KEUANGAN')
       throw new BadRequestException(
         'Paket keuangan saja tidak menggunakan target fisik',
@@ -1462,7 +1482,7 @@ export class PembangunanService {
       const deviasiFisik = parseFloat(
         (realisasiFisik - targetFisik).toFixed(2),
       );
-      const basisAnggaran = nilaiPagu > 0 ? nilaiPagu : nilaiKontrak;
+      const basisAnggaran = nilaiKontrak > 0 ? nilaiKontrak : nilaiPagu;
       const persenKeuangan =
         basisAnggaran > 0
           ? parseFloat(((realisasiKeuangan / basisAnggaran) * 100).toFixed(2))
@@ -1919,7 +1939,7 @@ export class PembangunanService {
       const deviasiFisik = parseFloat(
         (realisasiFisik - targetFisik).toFixed(2),
       );
-      const basisAnggaran = nilaiPagu > 0 ? nilaiPagu : nilaiKontrak;
+      const basisAnggaran = nilaiKontrak > 0 ? nilaiKontrak : nilaiPagu;
       const persenKeuangan =
         basisAnggaran > 0
           ? parseFloat(((realisasiKeuangan / basisAnggaran) * 100).toFixed(2))
@@ -2905,7 +2925,7 @@ export class PembangunanService {
         const deviasiFisik = parseFloat(
           (realisasiFisik - targetFisik).toFixed(2),
         );
-        const basisAnggaran = nilaiPagu > 0 ? nilaiPagu : nilaiKontrak;
+        const basisAnggaran = nilaiKontrak > 0 ? nilaiKontrak : nilaiPagu;
         const persenKeuangan =
           basisAnggaran > 0
             ? parseFloat(((realisasiKeuangan / basisAnggaran) * 100).toFixed(2))
