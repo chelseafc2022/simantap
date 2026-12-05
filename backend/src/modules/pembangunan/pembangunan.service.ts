@@ -166,38 +166,74 @@ export class PembangunanService {
     bulan: number,
     inputById?: string,
   ) {
-    const weeklyRows = await tx.realisasiMingguan.findMany({
-      where: { paketId, bulan },
-      orderBy: { mingguKe: 'asc' },
+    const allWeeklyRows = await tx.realisasiMingguan.findMany({
+      where: { paketId },
+      orderBy: [{ bulan: 'asc' }, { mingguKe: 'asc' }],
     });
+    const weeklyRows = allWeeklyRows.filter((r) => r.bulan === bulan);
     const latest = weeklyRows.at(-1);
+    const maxWeeklyFisik = weeklyRows.reduce(
+      (max, r) => Math.max(max, Number(r.realisasiFisik || 0)),
+      0,
+    );
+
+    const sumKeuanganUpTo = (targetBulan: number) =>
+      (allWeeklyRows || [])
+        .filter((r) => r && r.bulan <= targetBulan)
+        .reduce(
+          (acc, r) => acc.plus(new Prisma.Decimal(r.realisasiKeuangan || 0)),
+          new Prisma.Decimal(0),
+        )
+        .toNumber();
+
+    const cumulativeKeuangan = sumKeuanganUpTo(bulan);
+
     if (!latest) {
       await tx.realisasiBulanan.updateMany({
         where: { paketId, bulan },
-        data: { realisasiFisik: 0, realisasiKeuangan: 0, catatanOperator: null, statusVerifikasi: StatusVerifikasi.TERCATAT },
+        data: {
+          realisasiFisik: 0,
+          realisasiKeuangan: cumulativeKeuangan,
+          catatanOperator: null,
+          statusVerifikasi: StatusVerifikasi.TERCATAT,
+        },
       });
-      return;
+    } else {
+      await tx.realisasiBulanan.upsert({
+        where: { paketId_bulan: { paketId, bulan } },
+        create: {
+          paketId,
+          bulan,
+          realisasiFisik: maxWeeklyFisik,
+          realisasiKeuangan: cumulativeKeuangan,
+          catatanOperator: latest.catatanOperator,
+          inputById: inputById || latest.inputById,
+          statusVerifikasi: StatusVerifikasi.TERCATAT,
+        },
+        update: {
+          statusVerifikasi: StatusVerifikasi.TERCATAT,
+          realisasiFisik: maxWeeklyFisik,
+          realisasiKeuangan: cumulativeKeuangan,
+          catatanOperator: latest.catatanOperator,
+          inputById: inputById || latest.inputById,
+        },
+      });
     }
 
-    await tx.realisasiBulanan.upsert({
-      where: { paketId_bulan: { paketId, bulan } },
-      create: {
-        paketId,
-        bulan,
-        realisasiFisik: Number(latest.realisasiFisik || 0),
-        realisasiKeuangan: Number(latest.realisasiKeuangan || 0),
-        catatanOperator: latest.catatanOperator,
-        inputById: inputById || latest.inputById,
-        statusVerifikasi: StatusVerifikasi.TERCATAT,
-      },
-      update: {
-        statusVerifikasi: StatusVerifikasi.TERCATAT,
-        realisasiFisik: Number(latest.realisasiFisik || 0),
-        realisasiKeuangan: Number(latest.realisasiKeuangan || 0),
-        catatanOperator: latest.catatanOperator,
-        inputById: inputById || latest.inputById,
-      },
-    });
+    // Sinkronkan ulang akumulasi keuangan pada bulan-bulan setelahnya jika ada
+    const otherMonthlyRows =
+      typeof tx.realisasiBulanan?.findMany === 'function'
+        ? await tx.realisasiBulanan.findMany({
+            where: { paketId, bulan: { gt: bulan } },
+            select: { bulan: true },
+          })
+        : [];
+    for (const row of otherMonthlyRows || []) {
+      await tx.realisasiBulanan.update({
+        where: { paketId_bulan: { paketId, bulan: row.bulan } },
+        data: { realisasiKeuangan: sumKeuanganUpTo(row.bulan) },
+      });
+    }
   }
 
   /**
@@ -2183,6 +2219,30 @@ export class PembangunanService {
               existing?.realisasiKeuangan ?? previous?.realisasiKeuangan ?? 0,
             );
 
+      if (canEditBoth || isBendahara) {
+        const otherWeekly = await tx.realisasiMingguan.findMany({
+          where: {
+            paketId,
+            NOT: { AND: [{ bulan }, { mingguKe }] },
+          },
+          select: { realisasiKeuangan: true },
+        });
+        const totalKeuangan = (otherWeekly || [])
+          .filter(Boolean)
+          .reduce(
+            (acc, row) =>
+              acc.plus(new Prisma.Decimal(row?.realisasiKeuangan || 0)),
+            new Prisma.Decimal(0),
+          )
+          .plus(new Prisma.Decimal(realisasiKeuangan));
+        const ceiling = await this.getFinancialCeiling(tx, paket);
+        if (ceiling.gt(0) && totalKeuangan.gt(ceiling)) {
+          throw new BadRequestException(
+            `Total realisasi keuangan (Rp ${totalKeuangan.toNumber().toLocaleString('id-ID')}) melebihi pagu anggaran (Rp ${ceiling.toNumber().toLocaleString('id-ID')})`,
+          );
+        }
+      }
+
       const record = await tx.realisasiMingguan.upsert({
         where: { paketId_bulan_mingguKe: { paketId, bulan, mingguKe } },
         create: {
@@ -2206,7 +2266,9 @@ export class PembangunanService {
       });
 
       await this.syncMonthlyRealisasiFromWeekly(tx, paketId, bulan, user?.id);
-      void this.invalidateRealisasiCache();
+      return record;
+    }).then(async (record) => {
+      await this.invalidateRealisasiCache();
       return record;
     });
   }
@@ -3218,18 +3280,18 @@ export class PembangunanService {
 
         // Otomatis Kumulatif: jika bulan aktif belum diisi (0), bawa nilai capaian terakhir dari bulan sebelumnya
         if (realFisik === 0) {
-          const pastFisik = pRealisasi.find(
-            (r: any) => r.bulan < activeBulan && Number(r.realisasiFisik) > 0,
-          );
+          const pastFisik = pRealisasi
+            .filter((r: any) => r.bulan < activeBulan && Number(r.realisasiFisik) > 0)
+            .sort((a: any, b: any) => b.bulan - a.bulan)[0];
           if (pastFisik) {
             realFisik = Number(pastFisik.realisasiFisik) || 0;
           }
         }
 
         if (realKeu === 0) {
-          const pastKeu = pRealisasi.find(
-            (r: any) => r.bulan < activeBulan && Number(r.realisasiKeuangan) > 0,
-          );
+          const pastKeu = pRealisasi
+            .filter((r: any) => r.bulan < activeBulan && Number(r.realisasiKeuangan) > 0)
+            .sort((a: any, b: any) => b.bulan - a.bulan)[0];
           if (pastKeu) {
             realKeu = Number(pastKeu.realisasiKeuangan) || 0;
           }
